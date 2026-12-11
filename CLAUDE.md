@@ -9,10 +9,18 @@ Frases como "compramos", "vendemos lo comprado", "cerramos", o una captura de la
 1. Agregar un objeto al array `operaciones` en `operaciones.js`:
    `{ tipo: "compra" | "venta", fecha: "<ISO con zona, ej. 2026-12-11T15:30:00-03:00>", precio: <número>, nota: "", captura: "" }`
    - Spot: una `compra` abre posición, una `venta` cierra la abierta. No hay shorts. Si dice "vendemos" sin compra abierta, preguntar.
-   - `fecha`: la que diga el usuario o la de la captura; si no dice nada, ahora (zona del usuario: -03:00, confirmar si hay duda).
-   - `precio`: el de la captura si lo hay; si no, el precio actual:
+   - `fecha`: el momento en que SE EJECUTÓ la operación, no el momento en que el usuario la reporta
+     (ej. compró a las 10:00 y escribe a las 14:00 → va 10:00). Sacarla de la captura o de lo que diga;
+     si no hay ninguna de las dos, preguntar. Zona del usuario: -03:00 (confirmar si hay duda).
+     La web muestra la hora tal cual está escrita, con su zona.
+   - `precio`: el de ejecución que figura en la captura o el que diga el usuario. Se muestra en la web
+     (es el comprobante). Solo si no hay dato, usar el precio actual y avisarle:
      `curl -s "https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT"`
-   - Si manda una captura, guardarla en `capturas/AAAA-MM-DD-compra.png` (o venta) y poner esa ruta en `captura`.
+   - Captura: las imágenes que manda en el chat llegan con una ruta de archivo temporal (source: ...).
+     Copiarla a `capturas/AAAA-MM-DD-HHMM-compra.png` (o -venta, con su extensión real) y poner esa
+     ruta relativa en `captura`. Si la captura muestra montos o datos de cuenta que el usuario no quiera
+     publicar, avisarle antes de subirla: el repo y la web son públicos.
+   - Leer de la captura precio, fecha y hora, y confirmarle al usuario lo que se entendió antes de publicar.
 2. Al cerrar una venta, decirle el % de la operación (precio venta / precio compra − 1).
 3. Commit y push a `main` para actualizar la web pública (GitHub Pages, ~1 min en reflejarse):
    repo https://github.com/S4sh1/btc-diario → https://s4sh1.github.io/btc-diario/

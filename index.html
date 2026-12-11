@@ -50,6 +50,20 @@ th:first-child,td:first-child{text-align:left}
 footer{color:var(--mut);font-size:13px;padding:0 0 28px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
 button{font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
 button:hover{border-color:var(--btc)}button:focus-visible{outline:2px solid var(--btc);outline-offset:2px}
+.last{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--btc);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.last span{color:var(--mut);font-size:13px;display:block}
+.last .big{font-size:clamp(22px,3vw,28px);font-weight:700;line-height:1.2}
+.last .d{color:var(--mut);font-size:14px}
+.thumb{display:block;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#000;width:132px;height:84px;min-height:0}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.nocap{color:var(--mut);font-size:13px;max-width:140px;text-align:right}
+.leg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:6px}
+.leg .thumb{width:84px;height:54px}
+.leg b{font-weight:600}
+dialog{max-width:min(96vw,1200px);padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:#000c}
+dialog img{display:block;max-width:100%;max-height:82vh}
+dialog p{margin:0;padding:10px 14px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
 .demo-note{display:none;color:var(--btc);font-size:13px}
 body.demo .demo-note{display:inline}
 </style>
@@ -68,6 +82,7 @@ body.demo .demo-note{display:inline}
   </header>
 
   <div class="state" id="state">Cargando…</div>
+  <div class="last" id="last" hidden></div>
 
   <div id="chart"><div id="msg">Cargando velas diarias de Binance…</div></div>
 
@@ -90,6 +105,8 @@ body.demo .demo-note{display:inline}
   </footer>
 </div>
 
+<dialog id="box"><img id="boxImg" alt=""><p><span id="boxTxt"></span><button id="boxClose" type="button">Cerrar</button></p></dialog>
+
 <script src="operaciones.js"></script>
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script>
@@ -104,6 +121,18 @@ const cls = v => v == null ? '' : v >= 0 ? 'up' : 'dn';
 const usd = v => v.toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const dayOf = iso => Math.floor(new Date(iso).getTime() / 1000 / DAY) * DAY;
 const fDate = iso => new Date(iso).toLocaleDateString('es-AR', {day: 'numeric', month: 'short', year: 'numeric'});
+const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
+// Fecha y hora tal como se registraron (hora de la operación, con su zona), no la del visitante
+const fDT = iso => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::[\d.]+)?(Z|[+-]\d{2}:?\d{2})?$/.exec(iso || '');
+  if (!m) return fDate(iso);
+  const z = !m[6] ? '' : m[6] === 'Z' ? ' UTC' : ' UTC' + (m[6][0] === '-' ? '−' : '+') + (+m[6].slice(1, 3)) + (m[6].slice(-2) !== '00' ? ':' + m[6].slice(-2) : '');
+  return `${+m[3]} ${MES[+m[2] - 1]} ${m[1]} · ${m[4]}:${m[5]} h${z}`;
+};
+const label = o => (o.tipo === 'compra' ? 'Compra' : 'Venta') + ' a ' + usd(priceOf(o));
+const thumb = o => o.captura
+  ? `<button class="thumb" type="button" data-cap="${esc(o.captura)}" data-txt="${esc(label(o) + ' · ' + fDT(o.fecha))}"><img src="${esc(o.captura)}" alt="Captura de la ${esc(o.tipo)}" loading="lazy"></button>`
+  : '';
 const mKey = t => new Date(t * 1000).toISOString().slice(0, 7);
 const mName = k => { const [y, m] = k.split('-'); const s = new Date(Date.UTC(+y, +m - 1, 15)).toLocaleDateString('es-AR', {month: 'long', year: 'numeric', timeZone: 'UTC'}); return s[0].toUpperCase() + s.slice(1); };
 
@@ -190,6 +219,15 @@ function render() {
     ? `<span class="pill in">Comprado</span><span>Desde el ${fDate(open.in.fecha)} · ${open.days} días</span><span class="big ${cls(open.r)}" style="font-size:22px;font-weight:700">${pct(open.r)}</span><span style="color:var(--mut);font-size:14px">en vivo</span>`
     : `<span class="pill out">Fuera del mercado</span><span style="color:var(--mut)">${closed.length ? 'Última venta el ' + fDate(closed[closed.length - 1].out.fecha) : 'Todavía sin operaciones registradas'}</span>`;
 
+  const lastT = trades[trades.length - 1];
+  const lo = lastT && (lastT.out || lastT.in);
+  $('last').hidden = !lo;
+  if (lo) $('last').innerHTML = `
+    <div><span>Última operación realizada</span>
+      <div class="big">${esc(label(lo))}${lo.tipo === 'venta' ? ` <span class="${cls(lastT.r)}" style="display:inline;font-size:inherit">${pct(lastT.r)}</span>` : ''}</div>
+      <div class="d">${esc(fDT(lo.fecha))}${lo.nota ? ' · ' + esc(lo.nota) : ''}</div></div>
+    ${thumb(lo) || '<div class="nocap">Sin captura cargada</div>'}`;
+
   const k = [
     ['Mi operativa', pct(trades.length ? total : null), cls(trades.length ? total : null), 'acumulado, compuesto'],
     ['BTC en el mismo período', pct(hodl), cls(hodl), 'comprar y mantener desde ' + fDate(diario.inicio + 'T12:00:00Z')],
@@ -210,8 +248,8 @@ function render() {
   $('ops').innerHTML = trades.length ? [...trades].reverse().map(t => `
     <div class="op">
       <div><b>${t.out ? 'Compra → Venta' : 'Compra · abierta'}</b>
-        <div class="d">${fDate(t.in.fecha)} → ${t.out ? fDate(t.out.fecha) : 'hoy'} · ${t.days} días</div>
-        ${[t.in, t.out].filter(o => o && (o.nota || o.captura)).map(o => `<div class="d">${esc(o.tipo)}: ${esc(o.nota)} ${o.captura ? `<a href="${esc(o.captura)}" target="_blank" rel="noopener">ver captura</a>` : ''}</div>`).join('')}
+        <div class="d">${t.days} días${t.out ? '' : ' · resultado en vivo'}</div>
+        ${[t.in, t.out].filter(Boolean).map(o => `<div class="leg"><div><b>${esc(label(o))}</b><div class="d">${esc(fDT(o.fecha))}${o.nota ? ' · ' + esc(o.nota) : ''}</div></div>${thumb(o)}</div>`).join('')}
       </div>
       <div class="r ${cls(t.r)}">${pct(t.r)}</div>
     </div>`).join('') : '<div class="empty">Cuando registres la primera compra aparecerá acá.</div>';
@@ -225,8 +263,8 @@ function drawMarks(trades, start) {
   const mk = [];
   if (byTime.has(start)) mk.push({time: start, position: 'belowBar', color: '#8a97b3', shape: 'circle', text: 'Inicio'});
   for (const t of trades) {
-    mk.push({time: t.tIn, position: 'belowBar', color: '#2ebd85', shape: 'arrowUp', text: 'COMPRA'});
-    if (t.out) mk.push({time: t.tOut, position: 'aboveBar', color: '#f6465d', shape: 'arrowDown', text: 'VENTA ' + pct(t.r)});
+    mk.push({time: t.tIn, position: 'belowBar', color: '#2ebd85', shape: 'arrowUp', text: 'COMPRA ' + usd(t.pIn)});
+    if (t.out) mk.push({time: t.tOut, position: 'aboveBar', color: '#f6465d', shape: 'arrowDown', text: 'VENTA ' + usd(t.pOut) + ' · ' + pct(t.r)});
     if (t.tOut > t.tIn) {
       const l = chart.addLineSeries({color: t.r >= 0 ? '#2ebd85' : '#f6465d', lineWidth: 2, lineStyle: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false});
       l.setData([{time: t.tIn, value: t.pIn}, {time: t.tOut, value: t.pOut}]);
@@ -293,6 +331,14 @@ async function init() {
   chart.timeScale().setVisibleLogicalRange({from: candles.length - 200, to: candles.length + 6});
   header(); render(); connect();
 }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('.thumb'); if (!b) return;
+  $('boxImg').src = b.dataset.cap; $('boxTxt').textContent = b.dataset.txt;
+  $('box').showModal();
+});
+$('boxClose').addEventListener('click', () => $('box').close());
+$('box').addEventListener('click', e => { if (e.target === $('box')) $('box').close(); });
 
 $('demoBtn').addEventListener('click', () => {
   if (!candles.length) return;

@@ -4,9 +4,10 @@
 //
 //  Cada operación:
 //    tipo:    "compra" | "venta"   (spot: una compra abre, una venta cierra)
-//    fecha:   fecha y hora con zona horaria, ej. "2026-12-11T15:30:00-03:00"
-//    precio:  precio BTC/USDT de ejecución (para calcular el %; no se muestra
-//             como monto). Si falta, se usa el cierre de la vela de ese día.
+//    fecha:   fecha y hora en que SE EJECUTÓ, con zona horaria,
+//             ej. "2026-12-11T10:00:00-03:00"
+//    precio:  precio BTC/USDT de ejecución (se muestra como comprobante y
+//             calcula el %). Si falta, se usa el cierre de la vela de ese día.
 //    nota:    texto opcional
 //    captura: ruta opcional a una imagen en /capturas
 // =====================================================================
