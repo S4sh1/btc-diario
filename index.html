@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BTC/USDT · Diario de operaciones</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1220;--panel:#111a2e;--line:#1f2a44;--ink:#e8edf7;--mut:#8a97b3;--btc:#f7931a;--up:#2ebd85;--dn:#f6465d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Space Grotesk",Inter,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding:22px 0 14px}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0;font-weight:700}
+h1 b{color:var(--btc)}
+.sub{color:var(--mut);font-size:14px;margin-top:6px}
+.px{text-align:right}
+.px .big{font-size:clamp(26px,4vw,38px);font-weight:700;line-height:1}
+.live{font-size:13px;color:var(--mut);display:inline-flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}
+.dot.on{background:var(--up);box-shadow:0 0 0 4px #2ebd8533}
+.state{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:12px}
+.pill{font-weight:600;padding:3px 10px;border-radius:99px;font-size:14px}
+.pill.in{background:#2ebd8522;color:var(--up)}.pill.out{background:#8a97b322;color:var(--mut)}
+#chart{height:min(58vh,560px);min-height:340px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
+#msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);z-index:5;pointer-events:none}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin:16px 0}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi span{display:block;color:var(--mut);font-size:13px}
+.kpi .big{font-size:28px;font-weight:700;line-height:1.2}
+.kpi small{color:var(--mut);font-size:13px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-bottom:32px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+h2{font-size:20px;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{color:var(--mut);font-weight:600;text-align:right;font-size:13px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{text-align:right;padding:8px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+.bar{height:6px;border-radius:3px;background:var(--line);margin-top:4px;position:relative;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0}
+.op{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.op:last-child{border:0}
+.op .r{font-family:"Space Grotesk";font-weight:700;font-size:20px;text-align:right}
+.op .d{color:var(--mut);font-size:14px}
+.op a{color:var(--btc)}
+.empty{color:var(--mut);padding:8px 0}
+footer{color:var(--mut);font-size:13px;padding:0 0 28px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+button{font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--btc)}button:focus-visible{outline:2px solid var(--btc);outline-offset:2px}
+.demo-note{display:none;color:var(--btc);font-size:13px}
+body.demo .demo-note{display:inline}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1><b>BTC</b>/USDT · Diario de operaciones</h1>
+      <div class="sub">Spot · gráfico diario (1D) · resultados solo en porcentaje <span class="demo-note">· mostrando datos de ejemplo</span></div>
+    </div>
+    <div class="px">
+      <div class="big" id="price">—</div>
+      <div class="live"><i class="dot" id="dot"></i><span id="liveTxt">Conectando…</span> · <span id="chg">—</span> hoy</div>
+    </div>
+  </header>
+
+  <div class="state" id="state">Cargando…</div>
+
+  <div id="chart"><div id="msg">Cargando velas diarias de Binance…</div></div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="cols">
+    <section>
+      <h2>Mes a mes</h2>
+      <table><thead><tr><th>Mes</th><th>BTC</th><th>Mi operativa</th></tr></thead><tbody id="months"></tbody></table>
+    </section>
+    <section>
+      <h2>Línea de tiempo</h2>
+      <div id="ops"></div>
+    </section>
+  </div>
+
+  <footer>
+    <span id="since"></span>
+    <button id="demoBtn" type="button">Ver con datos de ejemplo</button>
+  </footer>
+</div>
+
+<script src="operaciones.js"></script>
+<script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+{
+const DAY = 86400;
+const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
+const WS = ['wss://stream.binance.com:9443/ws/btcusdt@kline_1d', 'wss://data-stream.binance.vision/ws/btcusdt@kline_1d'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = v => v == null || !isFinite(v) ? '—' : (v >= 0 ? '+' : '') + (v * 100).toLocaleString('es-AR', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + ' %';
+const cls = v => v == null ? '' : v >= 0 ? 'up' : 'dn';
+const usd = v => v.toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const dayOf = iso => Math.floor(new Date(iso).getTime() / 1000 / DAY) * DAY;
+const fDate = iso => new Date(iso).toLocaleDateString('es-AR', {day: 'numeric', month: 'short', year: 'numeric'});
+const mKey = t => new Date(t * 1000).toISOString().slice(0, 7);
+const mName = k => { const [y, m] = k.split('-'); const s = new Date(Date.UTC(+y, +m - 1, 15)).toLocaleDateString('es-AR', {month: 'long', year: 'numeric', timeZone: 'UTC'}); return s[0].toUpperCase() + s.slice(1); };
+
+const REAL = window.DIARIO || {inicio: new Date().toLocaleDateString('en-CA'), operaciones: []};
+let diario = REAL;
+let candles = [], byTime = new Map();
+let chart, series, lines = [];
+
+/* ---------- datos de ejemplo (solo con el botón) ---------- */
+function demoData() {
+  const n = candles.length, at = i => candles[Math.max(0, n - i)];
+  const iso = c => new Date((c.time + 15 * 3600) * 1000).toISOString();
+  return {
+    inicio: new Date(at(420).time * 1000).toISOString().slice(0, 10),
+    operaciones: [
+      {tipo: 'compra', fecha: iso(at(400)), nota: 'Ejemplo'},
+      {tipo: 'venta', fecha: iso(at(300)), nota: 'Ejemplo'},
+      {tipo: 'compra', fecha: iso(at(220)), nota: 'Ejemplo'},
+      {tipo: 'venta', fecha: iso(at(150)), nota: 'Ejemplo'},
+      {tipo: 'compra', fecha: iso(at(60)), nota: 'Ejemplo'},
+    ],
+  };
+}
+
+/* ---------- lógica de operaciones ---------- */
+const last = () => candles[candles.length - 1];
+function priceOf(o) {
+  if (o.precio > 0) return o.precio;
+  const c = byTime.get(dayOf(o.fecha));
+  return c ? c.close : last()?.close;
+}
+function pair(list) {
+  const sorted = [...list].filter(o => o && o.fecha).sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+  const trades = []; let open = null;
+  for (const o of sorted) {
+    if (o.tipo === 'compra' && !open) open = {in: o};
+    else if (o.tipo === 'venta' && open) { open.out = o; trades.push(open); open = null; }
+  }
+  if (open) trades.push(open);
+  for (const t of trades) {
+    t.pIn = priceOf(t.in);
+    t.pOut = t.out ? priceOf(t.out) : last().close;
+    t.r = t.pOut / t.pIn - 1;
+    t.tIn = dayOf(t.in.fecha);
+    t.tOut = t.out ? dayOf(t.out.fecha) : last().time;
+    t.days = Math.max(0, Math.round(((t.out ? new Date(t.out.fecha) : new Date()) - new Date(t.in.fecha)) / 864e5));
+  }
+  return trades;
+}
+function months(trades) {
+  const start = dayOf(diario.inicio + 'T00:00:00Z');
+  const map = new Map();
+  for (const c of candles) {
+    if (c.time < start) continue;
+    const k = mKey(c.time);
+    if (!map.has(k)) map.set(k, {k, o: c.open, c: c.close, f: 1, pos: false});
+    map.get(k).c = c.close;
+  }
+  for (const t of trades) for (const c of candles) {
+    if (c.time < t.tIn || c.time > t.tOut) continue;
+    const m = map.get(mKey(c.time)); if (!m) continue;
+    const s = c.time === t.tIn ? t.pIn : c.open;
+    const e = c.time === t.tOut ? t.pOut : c.close;
+    m.f *= e / s; m.pos = true;
+  }
+  return [...map.values()].reverse();
+}
+
+/* ---------- render ---------- */
+function render() {
+  if (!candles.length) return;
+  const trades = pair(diario.operaciones);
+  const closed = trades.filter(t => t.out), open = trades.find(t => !t.out);
+  const start = dayOf(diario.inicio + 'T00:00:00Z');
+  const c0 = candles.find(c => c.time >= start) || candles[0];
+  const hodl = last().close / c0.open - 1;
+  const total = trades.reduce((f, t) => f * (1 + t.r), 1) - 1;
+  const wins = closed.filter(t => t.r > 0), losses = closed.filter(t => t.r <= 0);
+  const avg = a => a.length ? a.reduce((s, t) => s + t.r, 0) / a.length : null;
+  const aw = avg(wins), al = avg(losses);
+  const ratio = aw != null && al ? (aw / Math.abs(al)).toLocaleString('es-AR', {maximumFractionDigits: 2}) : aw != null ? 'sin pérdidas' : '—';
+
+  $('state').innerHTML = open
+    ? `<span class="pill in">Comprado</span><span>Desde el ${fDate(open.in.fecha)} · ${open.days} días</span><span class="big ${cls(open.r)}" style="font-size:22px;font-weight:700">${pct(open.r)}</span><span style="color:var(--mut);font-size:14px">en vivo</span>`
+    : `<span class="pill out">Fuera del mercado</span><span style="color:var(--mut)">${closed.length ? 'Última venta el ' + fDate(closed[closed.length - 1].out.fecha) : 'Todavía sin operaciones registradas'}</span>`;
+
+  const k = [
+    ['Mi operativa', pct(trades.length ? total : null), cls(trades.length ? total : null), 'acumulado, compuesto'],
+    ['BTC en el mismo período', pct(hodl), cls(hodl), 'comprar y mantener desde ' + fDate(diario.inicio + 'T12:00:00Z')],
+    ['Operaciones cerradas', String(closed.length), '', open ? '+ 1 abierta' : 'ninguna abierta'],
+    ['Acierto', closed.length ? Math.round(wins.length / closed.length * 100) + ' %' : '—', '', `${wins.length} ganadas · ${losses.length} perdidas`],
+    ['Ratio ganancia / pérdida', ratio, '', `media ganadora ${pct(aw)} · perdedora ${pct(al)}`],
+  ];
+  $('kpis').innerHTML = k.map(([a, b, c, d]) => `<div class="kpi"><span>${a}</span><div class="big ${c}">${b}</div><small>${esc(d)}</small></div>`).join('');
+
+  const ms = months(trades);
+  const mx = Math.max(0.01, ...ms.flatMap(m => [Math.abs(m.c / m.o - 1), Math.abs(m.f - 1)]));
+  const bar = (v, col) => `<div class="bar"><i style="background:${col};${v >= 0 ? 'left:50%' : 'right:50%'};width:${Math.abs(v) / mx * 50}%"></i></div>`;
+  $('months').innerHTML = ms.map(m => {
+    const b = m.c / m.o - 1, s = m.pos ? m.f - 1 : null;
+    return `<tr><td>${mName(m.k)}</td><td class="${cls(b)}">${pct(b)}${bar(b, 'var(--btc)')}</td><td class="${cls(s)}">${m.pos ? pct(s) + bar(s, s >= 0 ? 'var(--up)' : 'var(--dn)') : '<span style="color:var(--mut)">fuera</span>'}</td></tr>`;
+  }).join('') || '<tr><td colspan="3" class="empty">Sin datos todavía</td></tr>';
+
+  $('ops').innerHTML = trades.length ? [...trades].reverse().map(t => `
+    <div class="op">
+      <div><b>${t.out ? 'Compra → Venta' : 'Compra · abierta'}</b>
+        <div class="d">${fDate(t.in.fecha)} → ${t.out ? fDate(t.out.fecha) : 'hoy'} · ${t.days} días</div>
+        ${[t.in, t.out].filter(o => o && (o.nota || o.captura)).map(o => `<div class="d">${esc(o.tipo)}: ${esc(o.nota)} ${o.captura ? `<a href="${esc(o.captura)}" target="_blank" rel="noopener">ver captura</a>` : ''}</div>`).join('')}
+      </div>
+      <div class="r ${cls(t.r)}">${pct(t.r)}</div>
+    </div>`).join('') : '<div class="empty">Cuando registres la primera compra aparecerá acá.</div>';
+
+  $('since').textContent = 'Seguimiento desde el ' + fDate(diario.inicio + 'T12:00:00Z') + ' · datos de Binance';
+  drawMarks(trades, start);
+}
+
+function drawMarks(trades, start) {
+  lines.forEach(l => chart.removeSeries(l)); lines = [];
+  const mk = [];
+  if (byTime.has(start)) mk.push({time: start, position: 'belowBar', color: '#8a97b3', shape: 'circle', text: 'Inicio'});
+  for (const t of trades) {
+    mk.push({time: t.tIn, position: 'belowBar', color: '#2ebd85', shape: 'arrowUp', text: 'COMPRA'});
+    if (t.out) mk.push({time: t.tOut, position: 'aboveBar', color: '#f6465d', shape: 'arrowDown', text: 'VENTA ' + pct(t.r)});
+    if (t.tOut > t.tIn) {
+      const l = chart.addLineSeries({color: t.r >= 0 ? '#2ebd85' : '#f6465d', lineWidth: 2, lineStyle: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false});
+      l.setData([{time: t.tIn, value: t.pIn}, {time: t.tOut, value: t.pOut}]);
+      lines.push(l);
+    }
+  }
+  series.setMarkers(mk.sort((a, b) => a.time - b.time));
+}
+
+function header() {
+  const c = last();
+  $('price').textContent = usd(c.close);
+  const ch = c.close / c.open - 1;
+  $('chg').textContent = pct(ch); $('chg').className = cls(ch);
+  document.title = usd(c.close) + ' · BTC/USDT diario';
+}
+
+/* ---------- datos Binance ---------- */
+async function load() {
+  for (const base of REST) {
+    try {
+      const r = await fetch(base + '/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000');
+      if (!r.ok) continue;
+      return (await r.json()).map(k => ({time: k[0] / 1000, open: +k[1], high: +k[2], low: +k[3], close: +k[4]}));
+    } catch (e) {}
+  }
+  throw new Error('sin conexión');
+}
+
+let wsIdx = 0, lastRender = 0;
+function connect() {
+  const ws = new WebSocket(WS[wsIdx]);
+  ws.onopen = () => { $('dot').className = 'dot on'; $('liveTxt').textContent = 'En vivo'; };
+  ws.onmessage = ev => {
+    const k = JSON.parse(ev.data).k;
+    const c = {time: k.t / 1000, open: +k.o, high: +k.h, low: +k.l, close: +k.c};
+    if (c.time > last().time) { candles.push(c); byTime.set(c.time, c); }
+    else if (c.time === last().time) { Object.assign(last(), c); }
+    series.update(last()); header();
+    if (Date.now() - lastRender > 5000) { lastRender = Date.now(); render(); }
+  };
+  ws.onclose = () => {
+    $('dot').className = 'dot'; $('liveTxt').textContent = 'Reconectando…';
+    wsIdx = (wsIdx + 1) % WS.length; setTimeout(connect, 3000);
+  };
+}
+
+async function init() {
+  if (!window.LightweightCharts) { $('msg').textContent = 'No se pudo cargar la librería del gráfico.'; return; }
+  chart = LightweightCharts.createChart($('chart'), {
+    autoSize: true,
+    layout: {background: {color: 'transparent'}, textColor: '#8a97b3', fontFamily: 'Inter'},
+    grid: {vertLines: {color: '#1a2440'}, horzLines: {color: '#1a2440'}},
+    rightPriceScale: {borderColor: '#1f2a44'},
+    timeScale: {borderColor: '#1f2a44', rightOffset: 6},
+    localization: {locale: 'es-AR', priceFormatter: p => usd(p)},
+  });
+  series = chart.addCandlestickSeries({upColor: '#2ebd85', downColor: '#f6465d', borderVisible: false, wickUpColor: '#2ebd85', wickDownColor: '#f6465d'});
+  try { candles = await load(); }
+  catch (e) { $('msg').textContent = 'No se pudo conectar con Binance. Revisá la conexión y recargá.'; return; }
+  $('msg').remove();
+  candles.forEach(c => byTime.set(c.time, c));
+  series.setData(candles);
+  chart.timeScale().setVisibleLogicalRange({from: candles.length - 200, to: candles.length + 6});
+  header(); render(); connect();
+}
+
+$('demoBtn').addEventListener('click', () => {
+  if (!candles.length) return;
+  const on = diario === REAL;
+  diario = on ? demoData() : REAL;
+  document.body.classList.toggle('demo', on);
+  $('demoBtn').textContent = on ? 'Volver a mis operaciones' : 'Ver con datos de ejemplo';
+  render();
+});
+
+init();
+}
+</script>
+</body>
+</html>

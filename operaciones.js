@@ -1,0 +1,21 @@
+// =====================================================================
+//  DIARIO DE OPERACIONES BTC/USDT (spot, sin montos)
+//  Este archivo lo actualiza Claude cuando le contás una operación.
+//
+//  Cada operación:
+//    tipo:    "compra" | "venta"   (spot: una compra abre, una venta cierra)
+//    fecha:   fecha y hora con zona horaria, ej. "2026-12-11T15:30:00-03:00"
+//    precio:  precio BTC/USDT de ejecución (para calcular el %; no se muestra
+//             como monto). Si falta, se usa el cierre de la vela de ese día.
+//    nota:    texto opcional
+//    captura: ruta opcional a una imagen en /capturas
+// =====================================================================
+
+window.DIARIO = {
+  // Día desde el que se cuentan los meses y la comparación contra BTC
+  inicio: "2026-12-11",
+
+  operaciones: [
+    // { tipo: "compra", fecha: "2026-12-11T15:30:00-03:00", precio: 0, nota: "", captura: "" },
+  ],
+};
