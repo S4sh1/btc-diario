@@ -14,7 +14,9 @@ Frases como "compramos", "vendemos lo comprado", "cerramos", o una captura de la
      `curl -s "https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT"`
    - Si manda una captura, guardarla en `capturas/AAAA-MM-DD-compra.png` (o venta) y poner esa ruta en `captura`.
 2. Al cerrar una venta, decirle el % de la operación (precio venta / precio compra − 1).
-3. Si el proyecto está en GitHub Pages: commit y push para actualizar la web pública.
+3. Commit y push a `main` para actualizar la web pública (GitHub Pages, ~1 min en reflejarse):
+   repo https://github.com/S4sh1/btc-diario → https://s4sh1.github.io/btc-diario/
+   gh está en `C:\Program Files\GitHub CLI\gh.exe` (puede no estar en el PATH de la sesión).
 4. Ofrecer el texto para redes sociales (solo porcentajes y fechas, nunca montos).
 
 ## No tocar
