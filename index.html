@@ -32,7 +32,15 @@ h1 b{color:var(--btc)}
 .kpi .big{font-size:28px;font-weight:700;line-height:1.2}
 .kpi small{color:var(--mut);font-size:13px}
 .up{color:var(--up)}.dn{color:var(--dn)}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-bottom:32px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:32px}
+section p.d{color:var(--mut);font-size:15px;margin:0 0 8px;max-width:75ch}
+section a{color:var(--btc)}
+.op .n{color:var(--mut);font-weight:400}
+.pubs{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.pub{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:4px 4px 4px 10px;font-size:13px;color:var(--ink)}
+.pub a{color:var(--btc);text-decoration:none;font-weight:600}
+.pub .thumb{width:56px;height:36px}
+.pub:not(:has(.thumb)){padding-right:10px}
 section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
 h2{font-size:20px;margin:0 0 12px}
 table{width:100%;border-collapse:collapse;font-size:15px}
@@ -89,13 +97,18 @@ body.demo .demo-note{display:inline}
   <div class="kpis" id="kpis"></div>
 
   <div class="cols">
+    <section id="historial">
+      <h2>Historial de operaciones</h2>
+      <div id="ops"></div>
+    </section>
     <section>
       <h2>Mes a mes</h2>
       <table><thead><tr><th>Mes</th><th>BTC</th><th>Mi operativa</th></tr></thead><tbody id="months"></tbody></table>
     </section>
     <section>
-      <h2>Línea de tiempo</h2>
-      <div id="ops"></div>
+      <h2>Cómo verificar estos datos</h2>
+      <p class="d">Cada operación muestra la captura del comprobante y, cuando existe, la publicación en redes hecha en ese momento. En las publicaciones de X la fecha y hora se calculan del propio enlace: X las graba en el número de cada post y no se pueden cambiar después.</p>
+      <p class="d">Todos los cambios de esta web quedan registrados en su <a id="repoLink" href="https://github.com/S4sh1/btc-diario/commits/main" target="_blank" rel="noopener">historial público en GitHub</a>.</p>
     </section>
   </div>
 
@@ -133,6 +146,26 @@ const label = o => (o.tipo === 'compra' ? 'Compra' : 'Venta') + ' a ' + usd(pric
 const thumb = o => o.captura
   ? `<button class="thumb" type="button" data-cap="${esc(o.captura)}" data-txt="${esc(label(o) + ' · ' + fDT(o.fecha))}"><img src="${esc(o.captura)}" alt="Captura de la ${esc(o.tipo)}" loading="lazy"></button>`
   : '';
+// Hora de publicación grabada en el ID de un post de X (snowflake): no se puede alterar
+const ZONA = () => (window.DIARIO && isFinite(window.DIARIO.zonaHoraria)) ? window.DIARIO.zonaHoraria : -3;
+const pad = n => String(n).padStart(2, '0');
+const xTime = url => {
+  const m = /(?:x|twitter)\.com\/[^/]+\/status(?:es)?\/(\d{15,20})/.exec(url || '');
+  if (!m) return null;
+  const z = ZONA(), d = new Date(Number((BigInt(m[1]) >> 22n) + 1288834974657n) + z * 3600e3);
+  return `${d.getUTCDate()} ${MES[d.getUTCMonth()]} ${d.getUTCFullYear()} · ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} h UTC${z < 0 ? '−' : '+'}${Math.abs(z)}`;
+};
+const safeUrl = u => /^https:\/\//i.test(u || '') ? u : '';
+const pubs = o => {
+  const list = (o.publicaciones || []).filter(p => safeUrl(p.url) || p.captura);
+  if (!list.length) return '';
+  return `<div class="pubs">${list.map(p => {
+    const red = p.red || 'Publicación', t = xTime(p.url) || (p.fecha ? fDT(p.fecha) : '');
+    const link = safeUrl(p.url) ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(red)} ↗</a>` : `<b>${esc(red)}</b>`;
+    const cap = p.captura ? `<button class="thumb" type="button" data-cap="${esc(p.captura)}" data-txt="${esc(red + (t ? ' · publicado ' + t : ''))}"><img src="${esc(p.captura)}" alt="Captura de la publicación" loading="lazy"></button>` : '';
+    return `<span class="pub">${link}${t ? `<span>publicado ${esc(t)}</span>` : ''}${cap}</span>`;
+  }).join('')}</div>`;
+};
 const mKey = t => new Date(t * 1000).toISOString().slice(0, 7);
 const mName = k => { const [y, m] = k.split('-'); const s = new Date(Date.UTC(+y, +m - 1, 15)).toLocaleDateString('es-AR', {month: 'long', year: 'numeric', timeZone: 'UTC'}); return s[0].toUpperCase() + s.slice(1); };
 
@@ -225,7 +258,7 @@ function render() {
   if (lo) $('last').innerHTML = `
     <div><span>Última operación realizada</span>
       <div class="big">${esc(label(lo))}${lo.tipo === 'venta' ? ` <span class="${cls(lastT.r)}" style="display:inline;font-size:inherit">${pct(lastT.r)}</span>` : ''}</div>
-      <div class="d">${esc(fDT(lo.fecha))}${lo.nota ? ' · ' + esc(lo.nota) : ''}</div></div>
+      <div class="d">${esc(fDT(lo.fecha))}${lo.nota ? ' · ' + esc(lo.nota) : ''}</div>${pubs(lo)}</div>
     ${thumb(lo) || '<div class="nocap">Sin captura cargada</div>'}`;
 
   const k = [
@@ -245,11 +278,11 @@ function render() {
     return `<tr><td>${mName(m.k)}</td><td class="${cls(b)}">${pct(b)}${bar(b, 'var(--btc)')}</td><td class="${cls(s)}">${m.pos ? pct(s) + bar(s, s >= 0 ? 'var(--up)' : 'var(--dn)') : '<span style="color:var(--mut)">fuera</span>'}</td></tr>`;
   }).join('') || '<tr><td colspan="3" class="empty">Sin datos todavía</td></tr>';
 
-  $('ops').innerHTML = trades.length ? [...trades].reverse().map(t => `
+  $('ops').innerHTML = trades.length ? trades.map((t, i) => ({t, i})).reverse().map(({t, i}) => `
     <div class="op">
-      <div><b>${t.out ? 'Compra → Venta' : 'Compra · abierta'}</b>
+      <div><b><span class="n">#${i + 1}</span> ${t.out ? 'Compra → Venta' : 'Compra · abierta'}</b>
         <div class="d">${t.days} días${t.out ? '' : ' · resultado en vivo'}</div>
-        ${[t.in, t.out].filter(Boolean).map(o => `<div class="leg"><div><b>${esc(label(o))}</b><div class="d">${esc(fDT(o.fecha))}${o.nota ? ' · ' + esc(o.nota) : ''}</div></div>${thumb(o)}</div>`).join('')}
+        ${[t.in, t.out].filter(Boolean).map(o => `<div class="leg"><div><b>${esc(label(o))}</b><div class="d">${esc(fDT(o.fecha))}${o.nota ? ' · ' + esc(o.nota) : ''}</div>${pubs(o)}</div>${thumb(o)}</div>`).join('')}
       </div>
       <div class="r ${cls(t.r)}">${pct(t.r)}</div>
     </div>`).join('') : '<div class="empty">Cuando registres la primera compra aparecerá acá.</div>';

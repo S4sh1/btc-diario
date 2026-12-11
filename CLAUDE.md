@@ -21,6 +21,13 @@ Frases como "compramos", "vendemos lo comprado", "cerramos", o una captura de la
      ruta relativa en `captura`. Si la captura muestra montos o datos de cuenta que el usuario no quiera
      publicar, avisarle antes de subirla: el repo y la web son públicos.
    - Leer de la captura precio, fecha y hora, y confirmarle al usuario lo que se entendió antes de publicar.
+   - Publicaciones en redes (X u otras) sobre esa operación: agregarlas a `publicaciones` de la
+     compra o venta correspondiente: `{ red: "X", url: "https://x.com/.../status/ID", captura: "capturas/AAAA-MM-DD-HHMM-x.png" }`.
+     Pueden llegar después que la operación: buscar la operación y sumarle la publicación.
+     En X la web calcula la fecha de publicación desde el ID del enlace (no hace falta `fecha`);
+     para otras redes agregar `fecha` con la hora de publicación. Solo URLs https.
+     Sirven como prueba pública: nunca editar ni borrar operaciones ya publicadas salvo que el usuario
+     lo pida explícitamente (y entonces dejar constancia en `nota`).
 2. Al cerrar una venta, decirle el % de la operación (precio venta / precio compra − 1).
 3. Commit y push a `main` para actualizar la web pública (GitHub Pages, ~1 min en reflejarse):
    repo https://github.com/S4sh1/btc-diario → https://s4sh1.github.io/btc-diario/
