@@ -72,8 +72,6 @@ dialog{max-width:min(96vw,1200px);padding:0;border:1px solid var(--line);border-
 dialog::backdrop{background:#000c}
 dialog img{display:block;max-width:100%;max-height:82vh}
 dialog p{margin:0;padding:10px 14px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
-.demo-note{display:none;color:var(--btc);font-size:13px}
-body.demo .demo-note{display:inline}
 </style>
 </head>
 <body>
@@ -81,7 +79,7 @@ body.demo .demo-note{display:inline}
   <header>
     <div>
       <h1><b>BTC</b>/USDT · Diario de operaciones</h1>
-      <div class="sub">Spot · gráfico diario (1D) · resultados solo en porcentaje <span class="demo-note">· mostrando datos de ejemplo</span></div>
+      <div class="sub">Spot · gráfico diario (1D) · resultados solo en porcentaje</div>
     </div>
     <div class="px">
       <div class="big" id="price">—</div>
@@ -113,9 +111,7 @@ body.demo .demo-note{display:inline}
   </div>
 
   <footer>
-    <span id="since"></span>
-    <button id="demoBtn" type="button">Ver con datos de ejemplo</button>
-  </footer>
+    <span id="since"></span>  </footer>
 </div>
 
 <dialog id="box"><img id="boxImg" alt=""><p><span id="boxTxt"></span><button id="boxClose" type="button">Cerrar</button></p></dialog>
@@ -169,26 +165,9 @@ const pubs = o => {
 const mKey = t => new Date(t * 1000).toISOString().slice(0, 7);
 const mName = k => { const [y, m] = k.split('-'); const s = new Date(Date.UTC(+y, +m - 1, 15)).toLocaleDateString('es-AR', {month: 'long', year: 'numeric', timeZone: 'UTC'}); return s[0].toUpperCase() + s.slice(1); };
 
-const REAL = window.DIARIO || {inicio: new Date().toLocaleDateString('en-CA'), operaciones: []};
-let diario = REAL;
+const diario = window.DIARIO || {inicio: new Date().toLocaleDateString('en-CA'), operaciones: []};
 let candles = [], byTime = new Map();
 let chart, series, lines = [];
-
-/* ---------- datos de ejemplo (solo con el botón) ---------- */
-function demoData() {
-  const n = candles.length, at = i => candles[Math.max(0, n - i)];
-  const iso = c => new Date((c.time + 15 * 3600) * 1000).toISOString();
-  return {
-    inicio: new Date(at(420).time * 1000).toISOString().slice(0, 10),
-    operaciones: [
-      {tipo: 'compra', fecha: iso(at(400)), nota: 'Ejemplo'},
-      {tipo: 'venta', fecha: iso(at(300)), nota: 'Ejemplo'},
-      {tipo: 'compra', fecha: iso(at(220)), nota: 'Ejemplo'},
-      {tipo: 'venta', fecha: iso(at(150)), nota: 'Ejemplo'},
-      {tipo: 'compra', fecha: iso(at(60)), nota: 'Ejemplo'},
-    ],
-  };
-}
 
 /* ---------- lógica de operaciones ---------- */
 const last = () => candles[candles.length - 1];
@@ -372,15 +351,6 @@ document.addEventListener('click', e => {
 });
 $('boxClose').addEventListener('click', () => $('box').close());
 $('box').addEventListener('click', e => { if (e.target === $('box')) $('box').close(); });
-
-$('demoBtn').addEventListener('click', () => {
-  if (!candles.length) return;
-  const on = diario === REAL;
-  diario = on ? demoData() : REAL;
-  document.body.classList.toggle('demo', on);
-  $('demoBtn').textContent = on ? 'Volver a mis operaciones' : 'Ver con datos de ejemplo';
-  render();
-});
 
 init();
 }
